@@ -1,0 +1,19 @@
+# Compiled C++ Binaries
+blockchain
+signer
+
+# Python Cache
+__pycache__/
+*.pyc
+
+# Local Blockchain Ledger State
+ledger.txt
+
+# Keys and Secrets (Crucial)
+*.key
+*.pem
+private*.txt
+vault*.txt
+
+# OS Generated Files
+.DS_Store

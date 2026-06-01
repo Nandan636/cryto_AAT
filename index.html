@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oldboy Coin Wallet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white font-sans min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-gray-800 rounded-xl shadow-2xl p-8 max-w-md w-full border border-gray-700">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-500 mb-2">Oldboy Wallet</h1>
+            <p class="text-gray-400 text-sm">Hardware-Backed C++ Engine</p>
+        </div>
+
+        <form id="walletForm" class="space-y-5">
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-1">Receiver Public Key</label>
+                <input type="text" id="receiver" required placeholder="e.g. 0x461F02..." 
+                    class="w-full bg-gray-900 border border-gray-600 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-sm">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-1">Amount to Send</label>
+                <input type="number" id="amount" step="0.01" required placeholder="0.00" 
+                    class="w-full bg-gray-900 border border-gray-600 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-1">Node IP Address (Network)</label>
+                <input type="text" id="nodeIp" required value="127.0.0.1" 
+                    class="w-full bg-gray-900 border border-gray-600 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-sm">
+            </div>
+
+            <div class="pt-2 border-t border-gray-700">
+                <label class="block text-sm font-medium text-red-400 mb-1">Vault Password (USB)</label>
+                <input type="password" id="password" required placeholder="••••••••" 
+                    class="w-full bg-gray-900 border border-gray-600 rounded-lg px-4 py-2 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500">
+            </div>
+
+            <button type="submit" id="sendBtn" 
+                class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-lg transition duration-200 mt-4 shadow-lg flex justify-center items-center">
+                <span>Sign & Broadcast Transaction</span>
+            </button>
+        </form>
+
+        <div id="statusBox" class="mt-6 p-4 rounded-lg hidden font-mono text-xs overflow-x-auto">
+            <p id="statusMessage" class="font-bold mb-2"></p>
+            <pre id="consoleOutput" class="text-gray-300 whitespace-pre-wrap"></pre>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('walletForm').addEventListener('submit', async (e) => {
+            e.preventDefault(); 
+            
+            const btn = document.getElementById('sendBtn');
+            const statusBox = document.getElementById('statusBox');
+            const statusMessage = document.getElementById('statusMessage');
+            const consoleOutput = document.getElementById('consoleOutput');
+
+            btn.innerHTML = 'Processing...';
+            btn.disabled = true;
+            statusBox.classList.add('hidden');
+
+            const payload = {
+                receiver: document.getElementById('receiver').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                node_ip: document.getElementById('nodeIp').value,
+                password: document.getElementById('password').value
+            };
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/send-transaction', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                statusBox.classList.remove('hidden');
+                consoleOutput.textContent = result.console_output || result.message;
+
+                if (result.status === 'success') {
+                    statusBox.className = 'mt-6 p-4 rounded-lg font-mono text-xs overflow-x-auto bg-green-900/50 border border-green-500 text-green-400';
+                    statusMessage.textContent = '✅ SUCCESS: Transaction broadcast to network!';
+                } else {
+                    statusBox.className = 'mt-6 p-4 rounded-lg font-mono text-xs overflow-x-auto bg-red-900/50 border border-red-500 text-red-400';
+                    statusMessage.textContent = '❌ FAILED: Network or Signature Error';
+                }
+            } catch (error) {
+                statusBox.classList.remove('hidden');
+                statusBox.className = 'mt-6 p-4 rounded-lg font-mono text-xs overflow-x-auto bg-red-900/50 border border-red-500 text-red-400';
+                statusMessage.textContent = '❌ FATAL ERROR: Cannot connect to Python Bridge.';
+                consoleOutput.textContent = 'Make sure bridge.py is running on port 5000.';
+            } finally {
+                btn.innerHTML = 'Sign & Broadcast Transaction';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
